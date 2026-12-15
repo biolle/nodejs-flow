@@ -1,15 +1,14 @@
 FROM node:alpine3.22
+WORKDIR /app
 
-WORKDIR /tmp
+# 先拷依赖清单，最大化利用缓存
+COPY package*.json ./
+RUN npm ci --omit=dev || npm install --omit=dev
 
-COPY index.js package.json ./
+# 再拷代码
+COPY index.js ./
+RUN chmod +x index.js && \
+    node -e "require.resolve('axios')"   # 构建期自检，缺包直接失败
 
 EXPOSE 3000/tcp
-
-RUN apk update && apk upgrade &&\
-    apk add --no-cache openssl curl gcompat iproute2 coreutils &&\
-    apk add --no-cache bash &&\
-    chmod +x index.js &&\
-    npm install
-
-CMD ["node", "index.js"]
+CMD ["node", "/app/index.js"]
